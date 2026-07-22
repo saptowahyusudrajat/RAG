@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asisten Akademik UIN Syekh Wasil Kediri</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+  :root {
+    --biru: #0d6efd;
+    --biru-muda: #eef3ff;
+    --teks: #1f2933;
+    --redup: #6b7480;
+    --garis: #e6e9ee;
+    --latar: #f6f8fa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--latar);
+    color: var(--teks);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+
+  header {
+    background: #fff;
+    border-bottom: 1px solid var(--garis);
+    padding: 14px 20px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .header-isi {
+    max-width: 820px; margin: 0 auto;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .header-isi h1 { font-size: 1.02rem; margin: 0; font-weight: 650; }
+  .header-isi p { margin: 0; font-size: .8rem; color: var(--redup); }
+  .lencana-dok {
+    margin-left: auto; font-size: .76rem; color: var(--redup);
+    background: var(--latar); border: 1px solid var(--garis);
+    border-radius: 20px; padding: 4px 11px; white-space: nowrap;
+  }
+
+  main { max-width: 820px; margin: 0 auto; padding: 22px 20px 150px; }
+
+  .pesan { margin-bottom: 22px; }
+  .pesan-user {
+    background: var(--biru); color: #fff;
+    padding: 11px 16px; border-radius: 16px 16px 4px 16px;
+    max-width: 82%; margin-left: auto; width: fit-content;
+  }
+  .pesan-bot {
+    background: #fff; border: 1px solid var(--garis);
+    border-radius: 16px 16px 16px 4px;
+    padding: 4px 20px; max-width: 100%;
+  }
+
+  /* --- Isi jawaban --- */
+  .pesan-bot p { margin: 12px 0; }
+  .pesan-bot h3, .pesan-bot h4, .pesan-bot h5 {
+    margin: 18px 0 8px; font-size: 1rem; font-weight: 650;
+  }
+  .pesan-bot ul, .pesan-bot ol { margin: 12px 0; padding-left: 24px; }
+  .pesan-bot li { margin-bottom: 7px; }
+  .pesan-bot strong { font-weight: 650; }
+  .pesan-bot code {
+    background: var(--latar); border: 1px solid var(--garis);
+    border-radius: 4px; padding: 1px 5px;
+    font-size: .88em; font-family: Consolas, monospace;
+  }
+  .pesan-bot pre {
+    background: #1f2933; color: #e6e9ee; padding: 12px 14px;
+    border-radius: 8px; overflow-x: auto; font-size: .86em;
+  }
+  .pesan-bot pre code { background: none; border: 0; color: inherit; padding: 0; }
+  .pesan-bot blockquote {
+    margin: 12px 0; padding: 8px 14px;
+    border-left: 3px solid var(--biru); background: var(--biru-muda);
+    border-radius: 0 6px 6px 0; color: #33415c;
+  }
+  .pesan-bot hr { border: 0; border-top: 1px solid var(--garis); margin: 16px 0; }
+  .sub-butir { display: block; padding-left: 14px; color: #3d4753; }
+
+  /* Tabel selalu bisa digulir sendiri, jadi halaman tidak pernah melebar */
+  .tabel-bungkus { overflow-x: auto; margin: 14px 0; }
+  .pesan-bot table { border-collapse: collapse; width: 100%; font-size: .93em; }
+  .pesan-bot th, .pesan-bot td {
+    border: 1px solid var(--garis); padding: 8px 12px;
+  }
+  .pesan-bot th { background: var(--latar); font-weight: 650; }
+  .pesan-bot tbody tr:nth-child(even) { background: #fbfcfd; }
+
+  .sitasi {
+    display: inline-block; background: var(--biru-muda); color: #0b5ed7;
+    border: 1px solid #cfe0ff; border-radius: 5px;
+    padding: 0 7px; font-size: .78rem; font-weight: 600;
+    margin: 0 2px; white-space: normal;
+  }
+
+  /* --- Sumber --- */
+  details.sumber {
+    margin-top: 14px; border-top: 1px solid var(--garis); padding-top: 12px;
+  }
+  details.sumber summary {
+    cursor: pointer; font-size: .84rem; color: var(--redup);
+    font-weight: 600; list-style: none;
+  }
+  details.sumber summary::-webkit-details-marker { display: none; }
+  details.sumber summary::before { content: '▸ '; }
+  details.sumber[open] summary::before { content: '▾ '; }
+  .sumber-item {
+    font-size: .84rem; color: #4a5462; padding: 9px 0;
+    border-bottom: 1px dashed var(--garis);
+  }
+  .sumber-item:last-child { border-bottom: 0; }
+  .sumber-jalur { color: #0b5ed7; font-weight: 600; }
+
+  .catatan-kosong {
+    background: #fff8e6; border: 1px solid #f5e3b3;
+    border-radius: 8px; padding: 11px 15px; color: #6b5a20; font-size: .92rem;
+  }
+
+  /* --- Kotak tanya --- */
+  .bawah {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(to bottom, rgba(246,248,250,0), var(--latar) 26%);
+    padding: 26px 20px 18px;
+  }
+  .bawah-isi { max-width: 820px; margin: 0 auto; }
+  form { display: flex; gap: 9px; }
+  input[type=text] {
+    flex: 1; padding: 13px 17px; font-size: 15.5px; font-family: inherit;
+    border: 1px solid var(--garis); border-radius: 26px; background: #fff;
+    outline: none;
+  }
+  input[type=text]:focus { border-color: var(--biru); box-shadow: 0 0 0 3px rgba(13,110,253,.13); }
+  button {
+    border: 0; background: var(--biru); color: #fff;
+    border-radius: 50%; width: 47px; height: 47px;
+    font-size: 1.05rem; cursor: pointer; flex-shrink: 0;
+  }
+  button:disabled { background: #b9c6d6; cursor: not-allowed; }
+  .saran { margin-bottom: 11px; display: flex; flex-wrap: wrap; gap: 7px; }
+  .saran span {
+    cursor: pointer; font-size: .82rem; background: #fff;
+    border: 1px solid var(--garis); border-radius: 18px; padding: 6px 13px;
+    color: #40566f;
+  }
+  .saran span:hover { border-color: var(--biru); color: var(--biru); }
+  .peringatan { font-size: .74rem; color: var(--redup); text-align: center; margin-top: 9px; }
+
+  .mengetik::after { content: '▍'; animation: kedip 1s steps(2) infinite; color: var(--biru); }
+  @keyframes kedip { 0%,100% { opacity: 1 } 50% { opacity: 0 } }
+
+  @media (max-width: 640px) {
+    body { font-size: 15px; }
+    .pesan-bot { padding: 4px 15px; }
+    main { padding: 16px 14px 160px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-isi">
+    <i class="bi bi-mortarboard-fill" style="color: var(--biru); font-size: 1.4rem;"></i>
+    <div>
+      <h1>Asisten Akademik</h1>
+      <p>UIN Syekh Wasil Kediri</p>
+    </div>
+    <span class="lencana-dok" id="lencanaDok">memuat dokumen...</span>
+  </div>
+</header>
+
+<main id="percakapan">
+  <div class="pesan">
+    <div class="pesan-bot">
+      <p>Assalamu'alaikum. Silakan tanyakan hal seputar aturan akademik: syarat ujian,
+      prosedur cuti, beban studi, sanksi, dan sejenisnya.</p>
+      <p>Saya hanya menjawab dari <strong>dokumen resmi kampus</strong> dan selalu
+      mencantumkan sumbernya sampai nomor halaman, supaya bisa Anda periksa sendiri.
+      Kalau jawabannya tidak ada di dokumen, saya akan bilang tidak tahu.</p>
+    </div>
+  </div>
+</main>
+
+<div class="bawah">
+  <div class="bawah-isi">
+    <div class="saran" id="saran">
+      <span>Apa syarat mengikuti ujian skripsi?</span>
+      <span>Bagaimana prosedur cuti kuliah?</span>
+      <span>Berapa beban studi maksimal per IP semester?</span>
+      <span>Apa sanksi pelanggaran tata tertib?</span>
+    </div>
+    <form id="formTanya">
+      <input type="text" id="input" placeholder="Tulis pertanyaan Anda..." autocomplete="off" required>
+      <button type="submit" id="kirim" aria-label="Kirim"><i class="bi bi-arrow-up"></i></button>
+    </form>
+    <div class="peringatan">Jawaban berasal dari dokumen resmi. Untuk keputusan penting, tetap konfirmasi ke bagian akademik.</div>
+  </div>
+</div>
+
+<script>
+// Sumber jawaban. Bawaan: langsung ke FastAPI supaya jawaban bisa mengalir
+// bertahap. Untuk lewat n8n, ganti ke webhook Anda dan set ALIRKAN = false;
+// balasan n8n berupa satu JSON utuh, bukan aliran.
+//const ENDPOINT = '/api/chat';
+//const ALIRKAN  = true;
+// Contoh lewat n8n:
+ const ENDPOINT = 'http://localhost:5678/webhook/tanya-akademik';
+ const ALIRKAN  = false;
+
+const percakapan = document.getElementById('percakapan');
+const input      = document.getElementById('input');
+const kirim      = document.getElementById('kirim');
+
+/* ============ Renderer markdown ============
+   Ditulis sendiri, bukan memakai pustaka: isi jawaban berasal dari LLM, jadi
+   urutan escape-nya harus dipastikan. HTML di-escape LEBIH DULU, baru markdown
+   dirender di atas teks yang sudah aman. Dengan begitu isi dokumen tidak punya
+   jalan untuk menyuntikkan markup ke halaman. */
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+                  .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+const RE_SITASI = /\[Sumber:\s*([^\]]+)\]/g;
+
+function inline(t) {
+  return t
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/__([^_]+)__/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(/(^|[^_])_([^_\n]+)_(?!_)/g, '$1<em>$2</em>')
+    .replace(RE_SITASI, '<span class="sitasi">$1</span>');
+}
+
+function selBaris(b) {
+  return b.trim().replace(/^\||\|$/g, '').split('|').map(s => s.trim());
+}
+
+function tabel(baris) {
+  if (baris.length < 2) return null;
+  if (!/^\|?[\s:|-]+\|[\s:|-]*$/.test(baris[1]) || !baris[1].includes('-')) return null;
+  const kepala = selBaris(baris[0]);
+  const rata = selBaris(baris[1]).map(s =>
+    s.startsWith(':') && s.endsWith(':') ? 'center' : s.endsWith(':') ? 'right' : 'left');
+  let h = '<div class="tabel-bungkus"><table><thead><tr>';
+  kepala.forEach((k,i) => { h += `<th style="text-align:${rata[i]||'left'}">${inline(k)}</th>`; });
+  h += '</tr></thead><tbody>';
+  baris.slice(2).map(selBaris).forEach(r => {
+    h += '<tr>';
+    // Sel yang kurang dari jumlah kolom tetap dirender kosong, supaya tabel
+    // yang tidak rapi dari LLM tidak merusak tata letak.
+    kepala.forEach((_,i) => { h += `<td style="text-align:${rata[i]||'left'}">${inline(r[i]||'')}</td>`; });
+    h += '</tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+
+const RE_UL  = /^\s*[-*+]\s+/;
+const RE_OL  = /^\s*\d+[.)]\s+/;
+const RE_SUB = /^\s{2,}[a-z0-9][.)]\s+/i;
+
+function daftar(baris) {
+  const urut = RE_OL.test(baris[0]);
+  let h = urut ? '<ol>' : '<ul>', buka = false;
+  for (const b of baris) {
+    // Sub-butir "a)" ditempel ke butir induknya, bukan jadi daftar bersarang:
+    // LLM menulisnya sebagai lanjutan kalimat, bukan level baru.
+    if (RE_SUB.test(b) && buka) { h += `<span class="sub-butir">${inline(b.trim())}</span>`; continue; }
+    if (buka) h += '</li>';
+    h += '<li>' + inline(b.replace(urut ? RE_OL : RE_UL, '').trim());
+    buka = true;
+  }
+  if (buka) h += '</li>';
+  return h + (urut ? '</ol>' : '</ul>');
+}
+
+function renderMarkdown(md) {
+  if (!md) return '';
+  const kode = [];
+  let teks = escapeHtml(md).replace(/```(\w*)\n([\s\S]*?)```/g, (_, l, isi) => {
+    kode.push(`<pre><code>${isi.replace(/\n$/,'')}</code></pre>`);
+    return ` KODE${kode.length-1} `;
+  });
+
+  const keluar = [];
+  for (const blok of teks.split(/\n{2,}/)) {
+    const baris = blok.split('\n').filter(b => b.trim() !== '');
+    if (!baris.length) continue;
+    if (/^ KODE\d+ $/.test(baris[0].trim())) { keluar.push(baris[0].trim()); continue; }
+
+    const t = tabel(baris);
+    if (t) { keluar.push(t); continue; }
+
+    if (/^#{1,6}\s/.test(baris[0])) {
+      for (const b of baris) {
+        const m = b.match(/^(#{1,6})\s+(.*)$/);
+        keluar.push(m ? `<h${Math.min(m[1].length+2,5)}>${inline(m[2])}</h${Math.min(m[1].length+2,5)}>`
+                      : `<p>${inline(b)}</p>`);
+      }
+      continue;
+    }
+    // Escape sudah jalan lebih dulu, jadi ">" kini berupa "&gt;".
+    if (/^\s*&gt;/.test(baris[0])) {
+      keluar.push('<blockquote>' + inline(baris.map(b => b.replace(/^\s*&gt;\s?/,'')).join(' ')) + '</blockquote>');
+      continue;
+    }
+    if (/^\s*([-*_])\1{2,}\s*$/.test(baris[0])) { keluar.push('<hr>'); continue; }
+    if (RE_UL.test(baris[0]) || RE_OL.test(baris[0])) { keluar.push(daftar(baris)); continue; }
+
+    keluar.push('<p>' + baris.map(inline).join('<br>') + '</p>');
+  }
+  return keluar.join('\n').replace(/ KODE(\d+) /g, (_, i) => kode[i]);
+}
+
+/* ============ Percakapan ============ */
+
+function tambah(kelas) {
+  const bungkus = document.createElement('div');
+  bungkus.className = 'pesan';
+  const el = document.createElement('div');
+  el.className = kelas;
+  bungkus.appendChild(el);
+  percakapan.appendChild(bungkus);
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  return el;
+}
+
+function daftarSumber(potongan) {
+  if (!potongan || !potongan.length) return '';
+  const isi = potongan.map(p =>
+    `<div class="sumber-item"><span class="sumber-jalur">${escapeHtml(p.jalur_konteks || p.bagian || '')}</span></div>`
+  ).join('');
+  return `<details class="sumber"><summary>Sumber rujukan (${potongan.length})</summary>${isi}</details>`;
+}
+
+// "Failed to fetch" adalah TypeError dari lapis jaringan: permintaannya tidak
+// pernah sampai ke server, jadi tidak ada status HTTP maupun pesan dari
+// aplikasi. Penyebabnya hampir selalu salah satu dari tiga hal di bawah, dan
+// menyebutkannya jauh lebih menolong daripada meneruskan pesan aslinya.
+function pesanGagal(err) {
+  const jaringan = err instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(err.message);
+  if (!jaringan) {
+    return `<strong>Gagal memproses.</strong><br>${escapeHtml(err.message)}`;
+  }
+  if (location.protocol === 'file:') {
+    return '<strong>Halaman ini dibuka langsung dari berkas.</strong><br>' +
+           'Alamat <code>/api/chat</code> hanya berarti bila halaman disajikan oleh servernya. ' +
+           'Jalankan <code>uvicorn app.main:app --reload</code> lalu buka ' +
+           '<code>http://127.0.0.1:8000/asisten</code>.';
+  }
+  return '<strong>Tidak bisa menghubungi server.</strong><br>' +
+         `Permintaan ke <code>${escapeHtml(ENDPOINT)}</code> tidak sampai. Periksa: ` +
+         'server FastAPI masih berjalan, alamatnya benar, dan bila endpoint berada di ' +
+         'host atau port lain, CORS sudah diizinkan di sisi server.';
+}
+
+async function tanya(q) {
+  tambah('pesan-user').textContent = q;
+  input.value = '';
+  input.disabled = kirim.disabled = true;
+
+  const balasan = tambah('pesan-bot');
+  balasan.classList.add('mengetik');
+  balasan.innerHTML = '<p style="color:var(--redup)">Mencari di dokumen...</p>';
+
+  let penuh = '', potongan = [];
+  try {
+    const resp = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pertanyaan: q, top_k: 6, stream: ALIRKAN })
+    });
+    if (!resp.ok) {
+      const e = await resp.json().catch(() => ({}));
+      throw new Error(e.detail || `Server membalas HTTP ${resp.status}`);
+    }
+
+    if (!ALIRKAN) {
+      // Badan dibaca sebagai teks dulu, baru diurai. n8n membalas 200 dengan
+      // badan KOSONG bila workflow-nya gagal di tengah jalan, misalnya node
+      // HTTP Request tidak bisa menghubungi FastAPI. Memanggil resp.json()
+      // langsung hanya menghasilkan "Unexpected end of JSON input", yang tidak
+      // menunjukkan apa pun tentang penyebabnya.
+      const mentah = (await resp.text()).trim();
+      if (!mentah) {
+        throw new Error(
+          'Server membalas 200 tetapi tanpa isi. Bila lewat n8n, biasanya ' +
+          'workflow berhenti sebelum node Respond, paling sering karena node ' +
+          'HTTP Request gagal menghubungi FastAPI. Pastikan FastAPI berjalan ' +
+          'dan URL di node itu benar.'
+        );
+      }
+      let d;
+      try { d = JSON.parse(mentah); }
+      catch { throw new Error('Balasan server bukan JSON: ' + mentah.slice(0, 160)); }
+      penuh = d.jawaban || '';
+      potongan = d.potongan || d.sumber || [];
+      if (!penuh) throw new Error('Balasan tidak memuat field "jawaban".');
+    } else {
+      const reader = resp.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '', pertama = true;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const baris = buf.split('\n');
+        buf = baris.pop();
+        for (const b of baris) {
+          if (!b.trim()) continue;
+          const ev = JSON.parse(b);
+          if (ev.event === 'sumber') { potongan = ev.potongan || []; }
+          else if (ev.event === 'token') {
+            if (pertama) { balasan.innerHTML = ''; pertama = false; }
+            penuh += ev.isi;
+            // Selama mengalir, teks ditampilkan apa adanya. Merender markdown
+            // per token membuat "**" dan "|" berkedip sebagai teks mentah
+            // sebelum pasangannya tiba.
+            balasan.textContent = penuh;
+            window.scrollTo({ top: document.body.scrollHeight });
+          }
+          else if (ev.event === 'error') throw new Error(ev.detail);
+        }
+      }
+    }
+
+    const kosong = /^Maaf, informasi itu tidak saya temukan/.test(penuh.trim());
+    balasan.innerHTML = kosong
+      ? `<div class="catatan-kosong">${escapeHtml(penuh)}</div>`
+      : renderMarkdown(penuh) + daftarSumber(potongan);
+
+  } catch (err) {
+    balasan.innerHTML = `<div class="catatan-kosong">${pesanGagal(err)}</div>`;
+  } finally {
+    balasan.classList.remove('mengetik');
+    input.disabled = kirim.disabled = false;
+    input.focus();
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+}
+
+document.getElementById('formTanya').addEventListener('submit', e => {
+  e.preventDefault();
+  const q = input.value.trim();
+  if (q) tanya(q);
+});
+document.getElementById('saran').addEventListener('click', e => {
+  if (e.target.tagName === 'SPAN') tanya(e.target.textContent.trim());
+});
+
+// Tampilkan berapa dokumen yang sedang menjadi rujukan, supaya pengguna tahu
+// cakupan jawaban yang bisa diharapkan.
+fetch('/api/documents')
+  .then(r => r.json())
+  .then(d => {
+    const n = Array.isArray(d) ? d.length : 0;
+    document.getElementById('lencanaDok').textContent =
+      n ? `${n} dokumen resmi terindeks` : 'belum ada dokumen';
+  })
+  .catch(() => { document.getElementById('lencanaDok').style.display = 'none'; });
+
+input.focus();
+</script>
+</body>
+</html>

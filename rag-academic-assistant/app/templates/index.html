@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Ingesti PDF - Qdrant Vector Store</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        .card-header {
+            background-color: #ffffff;
+            border-bottom: 1px solid #f1f2f5;
+            border-top-left-radius: 12px !important;
+            border-top-right-radius: 12px !important;
+            font-weight: 600;
+        }
+        .btn-primary {
+            background-color: #0d6efd;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+        }
+        .btn-primary:hover {
+            background-color: #0b5ed7;
+        }
+        .form-label {
+            font-weight: 500;
+            color: #495057;
+        }
+        .form-control, .form-select {
+            border-radius: 8px;
+            padding: 10px 14px;
+            border: 1px solid #dee2e6;
+        }
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+        }
+        .badge-status {
+            font-size: 0.85rem;
+            padding: 6px 12px;
+            border-radius: 30px;
+        }
+        .table {
+            vertical-align: middle;
+        }
+        .empty-state {
+            padding: 40px;
+            text-align: center;
+            color: #6c757d;
+        }
+        .empty-state i {
+            font-size: 4rem;
+            color: #ced4da;
+            margin-bottom: 15px;
+        }
+        .loader-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 py-3">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="#">
+                <i class="bi bi-vector-pen me-2 text-primary fs-3"></i>
+                <span>CAMPUS VECTOR INGESTION TOOL</span>
+            </a>
+            <div class="ms-auto d-flex align-items-center text-light">
+                <span class="me-3 small"><i class="bi bi-database me-1 text-success"></i> Qdrant: 6333</span>
+                <span class="small"><i class="bi bi-cpu-fill me-1 text-info"></i> Ollama: bge-m3</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mb-5">
+        
+        <!-- Alerts/Notifikasi -->
+        <div id="alertContainer"></div>
+
+        <div class="row g-4">
+            
+            <!-- FORM UPLOAD & METADATA -->
+            <div class="col-lg-5">
+                <div class="card position-relative">
+                    
+                    <!-- Loading Spinner Overlay -->
+                    <div id="uploadLoader" class="loader-overlay d-none">
+                        <div class="text-center w-100 px-4">
+                            <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+                            <h5 class="text-secondary fw-semibold" id="progressPhase">Memproses Dokumen...</h5>
+                            <p class="text-muted small px-3" id="progressDetail">Mengekstrak PDF &amp; memotong teks (chunking)...</p>
+
+                            <!-- Bar progres embedding, muncul setelah jumlah chunk diketahui -->
+                            <div class="progress d-none mx-auto" id="progressWrap" style="height: 22px; max-width: 340px;">
+                                <div id="progressBar"
+                                     class="progress-bar progress-bar-striped progress-bar-animated fw-semibold"
+                                     role="progressbar" style="width: 0%;">0%</div>
+                            </div>
+                            <p class="text-muted small mt-2 mb-0 d-none" id="progressEta"></p>
+                        </div>
+                    </div>
+
+                    <div class="card-header d-flex align-items-center py-3">
+                        <i class="bi bi-cloud-arrow-up-fill me-2 fs-4 text-primary"></i>
+                        <span>Form Unggah & Metadata Dokumen</span>
+                    </div>
+                    <div class="card-body">
+                        <form id="uploadForm" enctype="multipart/form-data">
+                            
+                            <!-- Input PDF File -->
+                            <div class="mb-3">
+                                <label for="file" class="form-label">Berkas PDF <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-file-earmark-pdf text-danger"></i></span>
+                                    <input type="file" class="form-control" id="file" name="file" accept=".pdf" required>
+                                </div>
+                                <div class="form-text small text-muted">Format file wajib berupa PDF.</div>
+                            </div>
+
+                            <!-- Judul Dokumen -->
+                            <div class="mb-3">
+                                <label for="judul" class="form-label">Judul Dokumen <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="judul" name="judul" placeholder="Contoh: Kalender Akademik 2026/2027" required>
+                                <div class="form-text small text-muted">Akan terisi otomatis berdasarkan nama file (dapat diedit).</div>
+                            </div>
+
+                            <!-- Nomor Dokumen (Unik) -->
+                            <div class="mb-3">
+                                <label for="nomor" class="form-label">Nomor Dokumen <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="nomor" name="nomor" placeholder="Contoh: SK/REK/2026/089 atau NO-001" required>
+                            </div>
+
+                            <div class="row">
+                                <!-- Jenis Dokumen -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="jenis" class="form-label">Jenis Dokumen <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="jenis" name="jenis" required>
+                                        <option value="" disabled selected>Pilih Jenis...</option>
+                                        <option value="Kalender Akademik">Kalender Akademik</option>
+                                        <option value="SK Rektor">SK Rektor</option>
+                                        <option value="Panduan Akademik">Panduan Akademik</option>
+                                        <option value="Surat Edaran">Surat Edaran</option>
+                                        <option value="Peraturan">Peraturan</option>
+                                        <option value="Dokumen Lainnya">Dokumen Lainnya</option>
+                                    </select>
+                                </div>
+
+                                <!-- Unit Penerbit -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="unit" class="form-label">Unit Penerbit <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="unit" name="unit" required>
+                                        <option value="" disabled selected>Pilih Unit...</option>
+                                        <option value="Rektorat">Rektorat</option>
+                                        <option value="BAAK">BAAK (Akademik)</option>
+                                        <option value="BAUK">BAUK (Keuangan)</option>
+                                        <option value="Fakultas Teknik">Fakultas Teknik</option>
+                                        <option value="Fakultas Ekonomi">Fakultas Ekonomi</option>
+                                        <option value="Fakultas Ilmu Komputer">Fakultas Ilmu Komputer</option>
+                                        <option value="Unit Kerja Lainnya">Unit Kerja Lainnya</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <!-- Tanggal Terbit -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="tanggal_terbit" class="form-label">Tanggal Terbit <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" id="tanggal_terbit" name="tanggal_terbit" required>
+                                </div>
+
+                                <!-- Status -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="status" name="status" required>
+                                        <option value="Aktif">Aktif</option>
+                                        <option value="Tidak Berlaku">Tidak Berlaku</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- CUSTOM CHUNKING VARIABEL (Recursive Splitting) -->
+                            <div class="accordion mb-4" id="accordionChunking">
+                                <div class="accordion-item border rounded" style="overflow: hidden;">
+                                    <h2 class="accordion-header" id="headingOne">
+                                        <button class="accordion-button collapsed py-2 px-3 bg-light text-secondary small fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne">
+                                            <i class="bi bi-sliders me-2"></i> Konfigurasi Chunking (Berbasis Struktur)
+                                        </button>
+                                    </h2>
+                                    <div id="collapseOne" class="accordion-collapse collapse" aria-labelledby="headingOne" data-bs-parent="#accordionChunking">
+                                        <div class="accordion-body p-3 bg-white">
+                                            <div class="alert alert-light border small py-2 px-3 mb-3" style="font-size: 12px;">
+                                                <i class="bi bi-info-circle me-1 text-primary"></i>
+                                                Pemotongan mengikuti <strong>struktur dokumen</strong>, batas BAB, Pasal,
+                                                dan sub-bagian huruf selalu didahulukan. Daftar bernomor (syarat, prosedur)
+                                                tidak pernah dipotong di tengah. Ukuran di bawah hanya berlaku bila tidak ada
+                                                batas bagian di dekat situ. Tidak ada overlap: potongan jatuh di batas yang utuh.
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-md-6 mb-2">
+                                                    <label for="chunk_size" class="form-label small">Ukuran Chunk yang Dituju (Karakter)</label>
+                                                    <input type="number" class="form-control form-control-sm" id="chunk_size" name="chunk_size" value="1800" min="300" max="8000" required>
+                                                    <div class="form-text small" style="font-size: 11px;">
+                                                        Bawaan 1800. Batas keras otomatis 1,45&times; nilai ini.
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6 mb-2">
+                                                    <label class="form-label small text-muted">Overlap</label>
+                                                    <input type="hidden" id="chunk_overlap" name="chunk_overlap" value="0">
+                                                    <div class="form-control form-control-sm bg-light text-muted" style="pointer-events: none;">
+                                                        Tidak dipakai
+                                                    </div>
+                                                    <div class="form-text small" style="font-size: 11px;">
+                                                        Tak diperlukan pada pemotongan berbasis struktur.
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tombol Submit -->
+                            <button type="submit" class="btn btn-primary w-100 py-2 fs-5">
+                                <i class="bi bi-upload me-2"></i> Unggah dan Proses ke Qdrant
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DAFTAR DOKUMEN YANG TELAH DI-INGEST -->
+            <div class="col-lg-7">
+                <div class="card h-100 position-relative">
+                    
+                    <!-- Loading Spinner Table Overlay -->
+                    <div id="tableLoader" class="loader-overlay d-none">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+
+                    <div class="card-header d-flex align-items-center justify-content-between py-3">
+                        <span class="d-flex align-items-center">
+                            <i class="bi bi-folder-symlink-fill me-2 fs-4 text-warning"></i>
+                            <span>Daftar Dokumen di Vector Store (Qdrant)</span>
+                        </span>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="loadDocuments()">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
+                    <div class="card-body p-0" style="max-height: 600px; overflow-y: auto;">
+                        
+                        <!-- Search Box inside Card -->
+                        <div class="p-3 border-bottom bg-light">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                                <input type="text" id="searchDocs" class="form-control border-start-0 ps-0" placeholder="Cari dokumen berdasarkan Judul, Nomor, Jenis, atau Unit..." onkeyup="filterTable()">
+                            </div>
+                        </div>
+
+                        <!-- Table -->
+                        <div class="table-responsive">
+                            <table class="table table-hover table-striped mb-0 text-nowrap">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Judul Dokumen</th>
+                                        <th>Detail Dokumen</th>
+                                        <th class="text-center">Vektor Chunk</th>
+                                        <th>Status</th>
+                                        <th class="text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="documentTableBody">
+                                    <!-- Dinamis diisi via JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Empty State -->
+                        <div id="emptyState" class="empty-state d-none">
+                            <i class="bi bi-database-dash"></i>
+                            <h4>Belum ada Dokumen</h4>
+                            <p>Unggah file PDF menggunakan form di sebelah kiri untuk memasukkan data ke database vector.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- App JavaScript -->
+    <script>
+        // Set Default Date Terbit ke Hari Ini
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('tanggal_terbit').value = today;
+
+            // Isi dropdown dari backend supaya daftar di sini tidak pernah
+            // berbeda dari kosakata yang divalidasi server.
+            muatOpsiMetadata();
+
+            // Load list dokumen dari backend
+            loadDocuments();
+        });
+
+        // Isi ulang <select> dari /api/opsi-metadata, pertahankan pilihan
+        // placeholder "Pilih ..." yang sudah ada di HTML.
+        async function muatOpsiMetadata() {
+            try {
+                const opsi = await (await fetch('/api/opsi-metadata')).json();
+                for (const [id, daftar] of Object.entries(opsi)) {
+                    const sel = document.getElementById(id);
+                    if (!sel) continue;
+                    const placeholder = sel.querySelector('option[disabled]');
+                    sel.innerHTML = '';
+                    if (placeholder) sel.appendChild(placeholder);
+                    for (const nilai of daftar) {
+                        const o = document.createElement('option');
+                        o.value = nilai;
+                        o.textContent = nilai;
+                        sel.appendChild(o);
+                    }
+                }
+            } catch (e) {
+                // Biarkan daftar bawaan HTML dipakai kalau endpoint gagal
+                console.warn('Gagal memuat opsi metadata:', e);
+            }
+        }
+
+        // Autofill Judul dari Nama File PDF
+        const fileInput = document.getElementById('file');
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                let defaultTitle = file.name;
+                if (defaultTitle.toLowerCase().endsWith('.pdf')) {
+                    defaultTitle = defaultTitle.slice(0, -4);
+                }
+                // Ganti karakter pemisah nama file agar rapi
+                defaultTitle = defaultTitle.replace(/[_-]/g, ' ');
+                defaultTitle = defaultTitle.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+                document.getElementById('judul').value = defaultTitle;
+            }
+        });
+
+        // Function: Menampilkan Alert Banner
+        function showAlert(message, type = 'success') {
+            const container = document.getElementById('alertContainer');
+            // Ganti line breaks menjadi <br>
+            const formattedMessage = message.replace(/\n/g, '<br>');
+            
+            const alertHtml = `
+                <div class="alert alert-${type} alert-dismissible fade show shadow-sm border-0 d-flex align-items-start mb-4" role="alert">
+                    <i class="bi ${type === 'success' ? 'bi-check-circle-fill text-success' : 'bi-exclamation-triangle-fill text-danger'} me-3 fs-4"></i>
+                    <div>
+                        <strong class="fs-5">${type === 'success' ? 'Sukses!' : 'Perhatian/Gagal!'}</strong>
+                        <div class="mt-1">${formattedMessage}</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
+            container.innerHTML = alertHtml;
+            // Scroll ke atas agar alert terlihat
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Function: Fetch dan Menampilkan Daftar Dokumen dari Qdrant
+        async function loadDocuments() {
+            const tableLoader = document.getElementById('tableLoader');
+            const tbody = document.getElementById('documentTableBody');
+            const emptyState = document.getElementById('emptyState');
+            
+            tableLoader.classList.remove('d-none');
+            tbody.innerHTML = '';
+            
+            try {
+                const response = await fetch('/api/documents');
+                if (!response.ok) {
+                    throw new Error('Gagal memuat dokumen dari database.');
+                }
+                const documents = await response.json();
+                
+                if (documents.length === 0) {
+                    emptyState.classList.remove('d-none');
+                    tableLoader.classList.add('d-none');
+                    return;
+                }
+                
+                emptyState.classList.add('d-none');
+                
+                documents.forEach(doc => {
+                    const row = document.createElement('tr');
+                    
+                    // Format Tanggal Terbit
+                    let formattedDate = '-';
+                    if (doc.tanggal_terbit) {
+                        const dateObj = new Date(doc.tanggal_terbit);
+                        formattedDate = dateObj.toLocaleDateString('id-ID', {
+                            day: 'numeric',
+                            month: 'long',
+                            year: 'numeric'
+                        });
+                    }
+
+                    row.innerHTML = `
+                        <td>
+                            <div class="fw-bold text-dark text-truncate" style="max-width: 250px;" title="${doc.judul}">${doc.judul}</div>
+                            <div class="small text-muted text-truncate" style="max-width: 250px;">
+                                <i class="bi bi-file-pdf me-1"></i>${doc.sumber_berkas}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="small"><span class="text-muted">No:</span> <strong class="text-secondary">${doc.nomor}</strong></div>
+                            <div class="small"><span class="text-muted">Jenis:</span> <span class="badge bg-secondary-subtle text-secondary-emphasis">${doc.jenis}</span></div>
+                            <div class="small"><span class="text-muted">Unit:</span> <span>${doc.unit}</span></div>
+                            <div class="small text-muted"><i class="bi bi-calendar3 me-1"></i>Terbit: ${formattedDate}</div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-primary rounded-pill px-3 py-2 fs-6">${doc.chunk_count}</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-status ${doc.status === 'Aktif' ? 'bg-success-subtle text-success border border-success' : 'bg-danger-subtle text-danger border border-danger'}">
+                                ${doc.status}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <button class="btn btn-outline-danger btn-sm rounded-circle p-2" onclick="deleteDocument('${doc.file_hash}', '${doc.judul}')" title="Hapus Dokumen">
+                                <i class="bi bi-trash3-fill"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error(error);
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4"><i class="bi bi-exclamation-octagon me-1"></i> Gagal menghubungkan ke server API backend. Pastikan server FastAPI Anda aktif.</td></tr>`;
+            } finally {
+                tableLoader.classList.add('d-none');
+            }
+        }
+
+        // Format detik menjadi "1m 20d" / "45d"
+        function formatDuration(seconds) {
+            const s = Math.max(0, Math.round(seconds));
+            if (s < 60) return `${s} detik`;
+            return `${Math.floor(s / 60)} menit ${s % 60} detik`;
+        }
+
+        // Kembalikan overlay ke kondisi awal (fase ekstraksi)
+        function resetProgress() {
+            document.getElementById('progressPhase').textContent = 'Memproses Dokumen...';
+            document.getElementById('progressDetail').textContent = 'Mengekstrak PDF & memotong teks (chunking)...';
+            document.getElementById('progressWrap').classList.add('d-none');
+            document.getElementById('progressEta').classList.add('d-none');
+            const bar = document.getElementById('progressBar');
+            bar.style.width = '0%';
+            bar.textContent = '0%';
+        }
+
+        // Baca aliran NDJSON dari /api/upload dan perbarui bar progres.
+        // Mengembalikan payload event "done", atau melempar Error bila gagal.
+        async function readProgressStream(response) {
+            const phase = document.getElementById('progressPhase');
+            const detail = document.getElementById('progressDetail');
+            const wrap = document.getElementById('progressWrap');
+            const bar = document.getElementById('progressBar');
+            const etaText = document.getElementById('progressEta');
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            let finalResult = null;
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+
+                // Sisa baris terakhir bisa terpotong, simpan untuk chunk berikutnya
+                const lines = buffer.split('\n');
+                buffer = lines.pop();
+
+                for (const line of lines) {
+                    if (!line.trim()) continue;
+                    const ev = JSON.parse(line);
+
+                    if (ev.event === 'start') {
+                        phase.textContent = 'Menghitung Embedding...';
+                        wrap.classList.remove('d-none');
+                        etaText.classList.remove('d-none');
+                        const m = ev.mutu || {};
+                        const mutuTeks = m.nilai
+                            ? ` · mutu teks: ${m.nilai} (${m.halaman_berteks} hal, ${m.karakter_per_halaman} kar/hal)`
+                            : '';
+                        detail.textContent = `Dokumen dipotong menjadi ${ev.total} chunk${mutuTeks}.`;
+                        etaText.textContent = 'Menghitung estimasi...';
+                        // Mutu "sedang" bukan penghalang, tapi layak diperiksa manual
+                        if (m.nilai === 'sedang') {
+                            showAlert(`Perhatian mutu ekstraksi: ${m.catatan}`, 'warning');
+                        }
+
+                    } else if (ev.event === 'progress') {
+                        bar.style.width = `${ev.percent}%`;
+                        bar.textContent = `${ev.percent}%`;
+                        detail.textContent = `Chunk ${ev.done} dari ${ev.total} selesai di-embed & disimpan ke Qdrant.`;
+                        etaText.textContent = ev.done === ev.total
+                            ? `Selesai dalam ${formatDuration(ev.elapsed)}.`
+                            : `Berjalan ${formatDuration(ev.elapsed)}, sisa sekitar ${formatDuration(ev.eta)}`;
+
+                    } else if (ev.event === 'done') {
+                        finalResult = ev;
+                        phase.textContent = 'Selesai';
+                        bar.classList.remove('progress-bar-animated');
+
+                    } else if (ev.event === 'error') {
+                        throw new Error(ev.detail);
+                    }
+                }
+            }
+
+            if (!finalResult) {
+                throw new Error('Koneksi terputus sebelum proses selesai. Silakan coba unggah ulang.');
+            }
+            return finalResult;
+        }
+
+        // Form Submit handler (Proses Upload PDF)
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const form = e.target;
+            const formData = new FormData(form);
+            const uploadLoader = document.getElementById('uploadLoader');
+
+            resetProgress();
+            uploadLoader.classList.remove('d-none');
+
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                // Error validasi (bukan PDF, dokumen ganda, dst) tetap dikirim
+                // sebagai JSON biasa sebelum streaming dimulai.
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.detail || 'Terjadi kesalahan saat memproses PDF.');
+                }
+
+                const result = await readProgressStream(response);
+
+                // Berhasil
+                showAlert(result.message, 'success');
+                
+                // Reset form & reload data table
+                form.reset();
+                // Set default date kembali setelah reset
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('tanggal_terbit').value = today;
+                document.getElementById('chunk_size').value = "1800";
+                document.getElementById('chunk_overlap').value = "0";
+
+                await loadDocuments();
+                
+            } catch (error) {
+                console.error(error);
+                showAlert(error.message, 'danger');
+            } finally {
+                uploadLoader.classList.add('d-none');
+            }
+        });
+
+        // Function: Hapus Dokumen
+        async function deleteDocument(hash, title) {
+            if (!confirm(`Apakah Anda yakin ingin menghapus dokumen "${title}" beserta semua potongan vektornya dari database Qdrant?`)) {
+                return;
+            }
+            
+            const tableLoader = document.getElementById('tableLoader');
+            tableLoader.classList.remove('d-none');
+            
+            try {
+                const response = await fetch(`/api/documents/${hash}`, {
+                    method: 'DELETE'
+                });
+                
+                const result = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(result.detail || 'Gagal menghapus dokumen.');
+                }
+                
+                showAlert(result.message, 'success');
+                await loadDocuments();
+            } catch (error) {
+                console.error(error);
+                showAlert(error.message, 'danger');
+                tableLoader.classList.add('d-none');
+            }
+        }
+
+        // Function: Filter Pencarian Tabel di Sisi Klien
+        function filterTable() {
+            const input = document.getElementById('searchDocs');
+            const filter = input.value.toLowerCase();
+            const table = document.getElementById('documentTableBody');
+            const rows = table.getElementsByTagName('tr');
+            
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                if (row.cells.length < 2) continue; // Skip error row / loading rows
+                
+                const textContent = row.textContent.toLowerCase();
+                if (textContent.indexOf(filter) > -1) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            }
+        }
+    </script>
+</body>
+</html>

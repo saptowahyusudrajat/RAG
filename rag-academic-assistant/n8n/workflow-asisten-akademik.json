@@ -1,0 +1,174 @@
+{
+  "name": "Asisten Akademik UIN - RAG via FastAPI",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tanya-akademik",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "Webhook Pertanyaan",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-260, 0],
+      "webhookId": "a1000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/chat",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "pertanyaan",
+              "value": "={{ $json.body.pertanyaan }}"
+            },
+            {
+              "name": "top_k",
+              "value": "6"
+            },
+            {
+              "name": "stream",
+              "value": "false"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": false
+            }
+          }
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "RAG FastAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-40, 0],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1000000-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.ditemukan }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "Ada Jawabannya?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [180, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1000000-0000-4000-8000-000000000001",
+              "name": "pertanyaan",
+              "value": "={{ $json.pertanyaan }}",
+              "type": "string"
+            },
+            {
+              "id": "s1000000-0000-4000-8000-000000000002",
+              "name": "keyakinan",
+              "value": "={{ $json.keyakinan }}",
+              "type": "string"
+            },
+            {
+              "id": "s1000000-0000-4000-8000-000000000003",
+              "name": "skor_kemiripan",
+              "value": "={{ $json.skor_kemiripan }}",
+              "type": "number"
+            },
+            {
+              "id": "s1000000-0000-4000-8000-000000000004",
+              "name": "waktu",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Catat Tak Terjawab",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [400, 160],
+      "notes": "Sambungkan ke Google Sheets / Postgres / Notion. Daftar pertanyaan yang tak terjawab adalah petunjuk paling jujur soal dokumen apa yang masih perlu diunggah. PENTING: includeOtherFields wajib true, kalau tidak field 'jawaban' ikut terbuang dan node Respond berikutnya membalas tanpa isi."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ jawaban: $json.jawaban, keyakinan: $json.keyakinan, sumber: $json.potongan.map(p => ({ dokumen: p.judul, bagian: p.jalur_konteks, halaman: p.halaman })) }) }}",
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "name": "Balas Jawaban",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [400, -140]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ jawaban: $('RAG FastAPI').item.json.jawaban, keyakinan: $('RAG FastAPI').item.json.keyakinan, sumber: [] }) }}",
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "name": "Balas Tidak Ditemukan",
+      "notes": "Membaca langsung dari node RAG FastAPI, bukan dari $json. Node Set di depannya menyusun ulang item, dan bila 'jawaban' ikut terbuang, balasan webhook jadi 200 tanpa isi. Merujuk node sumbernya membuat ini tidak bergantung pada setelan node Set.",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [620, 160]
+    }
+  ],
+  "connections": {
+    "Webhook Pertanyaan": {
+      "main": [[{ "node": "RAG FastAPI", "type": "main", "index": 0 }]]
+    },
+    "RAG FastAPI": {
+      "main": [[{ "node": "Ada Jawabannya?", "type": "main", "index": 0 }]]
+    },
+    "Ada Jawabannya?": {
+      "main": [
+        [{ "node": "Balas Jawaban", "type": "main", "index": 0 }],
+        [{ "node": "Catat Tak Terjawab", "type": "main", "index": 0 }]
+      ]
+    },
+    "Catat Tak Terjawab": {
+      "main": [[{ "node": "Balas Tidak Ditemukan", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

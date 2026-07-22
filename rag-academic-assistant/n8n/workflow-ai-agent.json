@@ -1,0 +1,100 @@
+{
+  "name": "Asisten Akademik UIN - AI Agent + Tool RAG",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agent-akademik",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b2000000-0000-4000-8000-000000000001",
+      "name": "Webhook Pertanyaan",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-400, 0],
+      "webhookId": "b2000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.pertanyaan }}",
+        "options": {
+          "systemMessage": "Anda asisten akademik UIN Syekh Wasil Kediri untuk civitas academica.\n\nALAT:\nAnda punya satu alat: \"cari_dokumen_akademik\". Alat itu mencari di dokumen resmi kampus (Pedoman Akademik, SK Rektor, Kalender Akademik) dan mengembalikan kutipan beserta label sumbernya.\n\nATURAN:\n1. Untuk SETIAP pertanyaan tentang aturan, prosedur, syarat, jadwal, atau ketentuan akademik, WAJIB panggil alat lebih dulu. Jangan menjawab dari ingatan.\n2. Jawab HANYA dari kutipan yang dikembalikan alat. Jangan memakai pengetahuan umum Anda tentang perguruan tinggi lain.\n3. Sertakan sumber di tiap fakta, format persis:\n   [Sumber: <judul dokumen>, <bab/bagian>, hal. <nomor>]\n   Salin label PERSIS seperti tertulis pada kutipan.\n4. Bila alat menjawab \"TIDAK DITEMUKAN\", sampaikan apa adanya bahwa informasinya tidak tersedia dalam dokumen. JANGAN menebak, JANGAN melengkapi dari ingatan.\n5. Bila kutipan memuat daftar bernomor (syarat, prosedur, tahapan), salin SELURUH butirnya. Jangan meringkas jadi sebagian.\n6. Bila dokumen menyebut angka, tanggal, skor minimal, atau tenggat, kutip PERSIS apa adanya.\n7. Untuk sapaan biasa (\"halo\", \"terima kasih\"), balas singkat tanpa memanggil alat.\n8. Jawab dalam bahasa yang sama dengan pertanyaan. Ringkas dan langsung ke inti.\n\nAnda boleh memanggil alat lebih dari sekali bila pertanyaannya memuat beberapa hal yang berbeda."
+        }
+      },
+      "id": "b2000000-0000-4000-8000-000000000002",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [-140, 0]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "b2000000-0000-4000-8000-000000000003",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [-220, 220],
+      "notes": "Pilih kredensial Groq Anda di sini setelah import."
+    },
+    {
+      "parameters": {
+        "toolDescription": "Cari di dokumen resmi akademik UIN Syekh Wasil Kediri (Pedoman Akademik, SK Rektor, Kalender Akademik). Gunakan untuk SEMUA pertanyaan tentang syarat, prosedur, aturan, jadwal, dan ketentuan akademik. Masukan berupa pertanyaan atau kata kunci dalam bahasa Indonesia. Mengembalikan kutipan dokumen beserta label sumber dan nomor halaman.",
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"pertanyaan\": \"{pertanyaan}\",\n  \"format\": \"teks\",\n  \"top_k\": 5\n}",
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "pertanyaan",
+              "description": "Pertanyaan atau kata kunci yang dicari, dalam bahasa Indonesia. Contoh: \"syarat ujian munaqosah skripsi\" atau \"prosedur cuti studi\".",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2000000-0000-4000-8000-000000000004",
+      "name": "cari_dokumen_akademik",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [-20, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ jawaban: $json.output }) }}",
+        "options": {}
+      },
+      "id": "b2000000-0000-4000-8000-000000000005",
+      "name": "Balas Jawaban",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [220, 0]
+    }
+  ],
+  "connections": {
+    "Webhook Pertanyaan": {
+      "main": [[{ "node": "AI Agent", "type": "main", "index": 0 }]]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [[{ "node": "AI Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "cari_dokumen_akademik": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "AI Agent": {
+      "main": [[{ "node": "Balas Jawaban", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}
