@@ -285,18 +285,69 @@ Dashboard akan menampilkan:
 
 Peserta dapat mengembangkan dashboard dengan menambahkan fitur berikut.
 
-- Filter tanggal
-- Filter model AI
-- Filter kanal
-- Dark Mode
-- Auto Refresh
-- Export CSV
-- Export Excel
-- Export PDF
-- Grafik Similarity Score
-- Grafik Jalur RAG
-- Monitoring Error
-- Dashboard Responsive
+Fitur Dashboard
+
+Dashboard yang akan dibuat meliputi:
+
+Ringkasan
+-Total Percakapan
+-Total Token
+-Prompt Token
+-Completion Token
+-Reasoning Token
+-Total Biaya AI
+-Rata-rata Durasi
+-Total Error
+
+Grafik
+-Percakapan per Hari
+-Token per Hari
+-Biaya AI per Hari
+-Distribusi Kanal
+-Distribusi Jalur
+-Distribusi Model
+-Similarity Score
+-Tingkat Keyakinan
+
+Tabel
+-Top Pertanyaan
+-Error Terbaru
+-Token Terbesar
+-Durasi Terlama
+
+Filter
+-Tanggal
+-Kanal
+-Model
+-Jalur
+-Keyakinan
+
+Bisa dikembangkan secara lengkap dengan struktur sebagai berikut:
+ai-dashboard/
+│
+├── app.py                  # Entry point FastAPI
+├── database.py             # Koneksi PostgreSQL
+├── models.py               # Pydantic Model
+├── requirements.txt
+├── README.md
+│
+├── routers/
+│   ├── summary.py
+│   ├── charts.py
+│   ├── tables.py
+│   └── filter.py
+│
+├── templates/
+│   └── index.html
+│
+├── static/
+│   ├── css/
+│   │   └── style.css
+│   └── js/
+│       └── dashboard.js
+│
+└── sql/
+    └── query.sql
 
 ---
 
