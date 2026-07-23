@@ -125,10 +125,21 @@ def init_qdrant_collection():
         if not exists:
             client.create_collection(
                 collection_name=COLLECTION_NAME,
+                # Dense TANPA nama (kunci ""), sesuai pencarian.VEKTOR_DENSE_KUNCI,
+                # supaya klien yang mengasumsikan vektor default (mis. node
+                # Qdrant Vector Store bawaan n8n) tetap bisa memakai koleksi ini.
                 vectors_config=models.VectorParams(
                     size=EMBEDDING_DIM,
                     distance=models.Distance.COSINE
-                )
+                ),
+                # Sparse BERNAMA, harus didaftarkan eksplisit di sini -
+                # beda dari dense, Qdrant tidak menyediakan sparse vector
+                # tanpa nama. Kalau ini tidak ada, upsert/query yang memakai
+                # pencarian.VEKTOR_SPARSE akan ditolak dengan
+                # "Not existing vector name error: teks".
+                sparse_vectors_config={
+                    pencarian.VEKTOR_SPARSE: models.SparseVectorParams()
+                }
             )
             print(f"Collection '{COLLECTION_NAME}' berhasil dibuat.")
         else:
