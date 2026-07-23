@@ -2,7 +2,9 @@
 
 Dashboard sederhana untuk memonitor penggunaan AI menggunakan **FastAPI**, **PostgreSQL**, dan **HTML**.
 
-Project ini dibuat sebagai media praktikum untuk mempelajari bagaimana mengambil data dari database PostgreSQL, menyajikannya melalui REST API menggunakan FastAPI, kemudian menampilkannya dalam bentuk dashboard berbasis web.
+Project ini dirancang sebagai **praktikum pengenalan Dashboard AI** dengan tujuan agar peserta memahami alur pengolahan data, mulai dari membaca data log pada PostgreSQL, membangun REST API menggunakan FastAPI, hingga menyajikan data dalam bentuk dashboard interaktif berbasis web menggunakan Bootstrap dan Chart.js.
+
+Fokus utama praktikum ini adalah memahami arsitektur aplikasi, proses pengambilan data, pembuatan API, serta visualisasi data menggunakan teknologi yang sederhana dan mudah dipahami.
 
 ---
 
@@ -51,9 +53,11 @@ ai-dashboard/
 └── README.md
 ```
 
+Project ini sengaja dibuat sesederhana mungkin agar peserta dapat fokus memahami konsep dasar tanpa harus mempelajari struktur project yang kompleks.
+
 ---
 
-# Teknologi
+# Teknologi yang Digunakan
 
 ## Backend
 
@@ -66,7 +70,7 @@ ai-dashboard/
 - HTML5
 - Bootstrap 5
 - Chart.js
-- JavaScript
+- JavaScript (Fetch API)
 
 ## Database
 
@@ -85,12 +89,12 @@ Gunakan konfigurasi berikut.
 | Host | 127.0.0.1 |
 | Port | 5432 |
 | Database | asisten_log |
-| Username | (sesuaikan)|
+| Username | (sesuaikan) |
 | Password | (sesuaikan) |
 
-Tabel yang digunakan
+Tabel yang digunakan:
 
-```
+```text
 log_percakapan
 ```
 
@@ -116,15 +120,15 @@ pip install -r requirements.txt
 
 # Menjalankan Aplikasi
 
-Jalankan FastAPI.
+Jalankan FastAPI menggunakan Uvicorn.
 
 ```bash
 uvicorn app:app --reload
 ```
 
-Jika berhasil akan muncul tampilan seperti berikut.
+Apabila berhasil akan muncul informasi seperti berikut.
 
-```
+```text
 INFO:     Started server process
 INFO:     Uvicorn running on http://127.0.0.1:8000
 ```
@@ -133,9 +137,9 @@ INFO:     Uvicorn running on http://127.0.0.1:8000
 
 # Membuka Dashboard
 
-Buka browser.
+Buka browser kemudian akses.
 
-```
+```text
 http://localhost:8000
 ```
 
@@ -145,11 +149,11 @@ http://localhost:8000
 
 Dashboard mengambil data dari endpoint berikut.
 
-```
+```text
 GET /api/dashboard
 ```
 
-Contoh response
+Contoh respons:
 
 ```json
 {
@@ -167,9 +171,9 @@ Contoh response
 
 ---
 
-# Fitur Dashboard
+# Fitur Dashboard (Versi Praktikum)
 
-Dashboard menampilkan beberapa metrik utama.
+Dashboard yang dibuat pada praktikum ini menampilkan beberapa metrik dasar sebagai berikut.
 
 ## KPI
 
@@ -191,15 +195,15 @@ Dashboard menampilkan beberapa metrik utama.
 
 # Perhitungan Biaya AI
 
-Biaya dihitung menggunakan simulasi tarif berikut.
+Untuk keperluan praktikum, biaya dihitung menggunakan simulasi tarif berikut.
 
-| Jenis Token | Tarif |
-|-------------|-------:|
-| Prompt | Rp0,002 |
-| Completion | Rp0,004 |
-| Reasoning | Rp0,001 |
+| Jenis Token | Tarif (Simulasi) |
+|-------------|-----------------:|
+| Prompt Token | Rp0,002 |
+| Completion Token | Rp0,004 |
+| Reasoning Token | Rp0,001 |
 
-Rumus
+Rumus:
 
 ```text
 Biaya Prompt
@@ -223,6 +227,8 @@ Biaya Completion
 Biaya Reasoning
 ```
 
+> **Catatan:** Tarif di atas hanya digunakan sebagai simulasi pembelajaran dan bukan merupakan tarif resmi dari penyedia layanan AI.
+
 ---
 
 # Tujuan Praktikum
@@ -233,9 +239,9 @@ Setelah menyelesaikan project ini peserta diharapkan mampu:
 - Mengambil data menggunakan SQL.
 - Membuat REST API menggunakan FastAPI.
 - Mengakses REST API menggunakan JavaScript (Fetch API).
-- Menampilkan data pada halaman HTML.
-- Membuat dashboard sederhana menggunakan Chart.js.
-- Menghitung estimasi biaya penggunaan AI.
+- Menampilkan data ke halaman HTML.
+- Membuat dashboard sederhana menggunakan Bootstrap dan Chart.js.
+- Menghitung estimasi biaya penggunaan AI berdasarkan jumlah token.
 
 ---
 
@@ -253,79 +259,99 @@ psycopg2-binary
 
 # Menjalankan Project
 
+Install dependency.
+
 ```bash
 pip install -r requirements.txt
+```
 
+Jalankan server.
+
+```bash
 uvicorn app:app --reload
 ```
 
 Buka browser.
 
-```
+```text
 http://localhost:8000
 ```
 
 ---
 
-# Screenshot (Contoh)
+# Tampilan Dashboard
 
-Dashboard akan menampilkan:
+Dashboard sederhana akan menampilkan informasi berikut.
+
+### KPI
 
 - 📊 Total Percakapan
 - 🔢 Total Token
-- 💰 Total Biaya AI
-- ⏱️ Rata-rata Durasi
-- 📈 Grafik Percakapan per Hari
-- 🥧 Grafik Distribusi Kanal
+- 💰 Estimasi Biaya AI
+- ⏱️ Rata-rata Durasi Respon
+
+### Grafik
+
+- 📈 Percakapan per Hari
+- 🥧 Distribusi Kanal
+
+### Tabel
+
 - 📋 Top 5 Pertanyaan
 
 ---
 
 # Pengembangan Selanjutnya
 
-Peserta dapat mengembangkan dashboard dengan menambahkan fitur berikut.
+Setelah versi sederhana selesai, dashboard dapat dikembangkan menjadi dashboard operasional yang lebih lengkap.
 
-Fitur Dashboard
+## KPI
 
-Dashboard yang akan dibuat meliputi:
+- Total Percakapan
+- Total Token
+- Prompt Token
+- Completion Token
+- Reasoning Token
+- Total Biaya AI
+- Rata-rata Durasi
+- Total Error
 
-Ringkasan
--Total Percakapan
--Total Token
--Prompt Token
--Completion Token
--Reasoning Token
--Total Biaya AI
--Rata-rata Durasi
--Total Error
+## Grafik
 
-Grafik
--Percakapan per Hari
--Token per Hari
--Biaya AI per Hari
--Distribusi Kanal
--Distribusi Jalur
--Distribusi Model
--Similarity Score
--Tingkat Keyakinan
+- Percakapan per Hari
+- Penggunaan Token per Hari
+- Biaya AI per Hari
+- Distribusi Kanal
+- Distribusi Jalur
+- Distribusi Model AI
+- Similarity Score
+- Tingkat Keyakinan
 
-Tabel
--Top Pertanyaan
--Error Terbaru
--Token Terbesar
--Durasi Terlama
+## Tabel
 
-Filter
--Tanggal
--Kanal
--Model
--Jalur
--Keyakinan
+- Top Pertanyaan
+- Error Terbaru
+- Token Terbesar
+- Durasi Terlama
 
-Bisa dikembangkan secara lengkap dengan struktur sebagai berikut:
+## Filter
+
+- Rentang Tanggal
+- Kanal
+- Model AI
+- Jalur Jawaban
+- Tingkat Keyakinan
+
+---
+
+# Struktur Project (Versi Lanjutan)
+
+Apabila aplikasi berkembang menjadi lebih besar, struktur project dapat dipisahkan menjadi beberapa modul seperti berikut.
+
+```text
 ai-dashboard/
 │
-├── app.py                  # Entry point FastAPI
+├── app.py                  # Entry Point FastAPI
 ├── database.py             # Koneksi PostgreSQL
 ├── models.py               # Pydantic Model
 ├── requirements.txt
@@ -348,9 +374,12 @@ ai-dashboard/
 │
 └── sql/
     └── query.sql
+```
+
+Struktur tersebut mengikuti praktik yang umum digunakan pada pengembangan aplikasi FastAPI sehingga kode menjadi lebih mudah dipelihara dan dikembangkan.
 
 ---
 
 # Lisensi
 
-Project ini dibuat untuk keperluan pembelajaran, praktikum, dan demonstrasi penggunaan FastAPI, PostgreSQL, dan Chart.js dalam membangun dashboard monitoring penggunaan AI.
+Project ini dibuat untuk keperluan pembelajaran, praktikum, dan demonstrasi penggunaan **FastAPI**, **PostgreSQL**, dan **Chart.js** dalam membangun dashboard monitoring penggunaan AI.
