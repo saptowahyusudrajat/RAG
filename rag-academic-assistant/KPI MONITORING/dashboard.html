@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+    <meta charset="UTF-8">
+    <title>AI Dashboard</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body class="bg-light">
+
+<div class="container mt-4">
+
+    <h2 class="mb-4">
+        AI Usage Dashboard
+    </h2>
+
+    <!-- KPI -->
+
+    <div class="row">
+
+        <div class="col-md-3 mb-3">
+            <div class="card shadow">
+                <div class="card-body">
+
+                    <h6>Total Percakapan</h6>
+
+                    <h2 id="total_chat">0</h2>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card shadow">
+                <div class="card-body">
+
+                    <h6>Total Token</h6>
+
+                    <h2 id="total_token">0</h2>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card shadow">
+                <div class="card-body">
+
+                    <h6>Total Biaya</h6>
+
+                    <h2 id="cost">Rp0</h2>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card shadow">
+                <div class="card-body">
+
+                    <h6>Avg Durasi</h6>
+
+                    <h2 id="duration">0 ms</h2>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Charts -->
+
+    <div class="row">
+
+        <div class="col-md-8">
+
+            <div class="card shadow">
+
+                <div class="card-header">
+
+                    Percakapan per Hari
+
+                </div>
+
+                <div class="card-body">
+
+                    <canvas id="dailyChart"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <div class="card shadow">
+
+                <div class="card-header">
+
+                    Kanal
+
+                </div>
+
+                <div class="card-body">
+
+                    <canvas id="channelChart"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Table -->
+
+    <div class="card shadow mt-4">
+
+        <div class="card-header">
+
+            Top 5 Pertanyaan
+
+        </div>
+
+        <div class="card-body">
+
+            <table class="table table-striped">
+
+                <thead>
+
+                <tr>
+
+                    <th>Pertanyaan</th>
+
+                    <th>Jumlah</th>
+
+                </tr>
+
+                </thead>
+
+                <tbody id="questionTable">
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+let dailyChart;
+let channelChart;
+
+async function loadDashboard(){
+
+    const response = await fetch("/api/dashboard");
+
+    const data = await response.json();
+
+    // ============================
+    // KPI
+    // ============================
+
+    document.getElementById("total_chat").innerHTML =
+        data.summary.total_chat.toLocaleString();
+
+    document.getElementById("total_token").innerHTML =
+        data.summary.total_token.toLocaleString();
+
+    document.getElementById("duration").innerHTML =
+        data.summary.avg_duration.toFixed(0) + " ms";
+
+    document.getElementById("cost").innerHTML =
+        "Rp " + data.summary.cost.toLocaleString('id-ID',{
+            minimumFractionDigits:2
+        });
+
+    // ============================
+    // LINE CHART
+    // ============================
+
+    const labels = data.daily.map(x=>x.tanggal);
+
+    const values = data.daily.map(x=>x.jumlah);
+
+    if(dailyChart){
+
+        dailyChart.destroy();
+
+    }
+
+    dailyChart = new Chart(
+
+        document.getElementById("dailyChart"),
+
+        {
+
+            type:"line",
+
+            data:{
+
+                labels:labels,
+
+                datasets:[{
+
+                    label:"Percakapan",
+
+                    data:values,
+
+                    fill:false,
+
+                    tension:0.2
+
+                }]
+
+            }
+
+        }
+
+    );
+
+    // ============================
+    // PIE
+    // ============================
+
+    const channelLabel = data.channel.map(x=>x.kanal);
+
+    const channelValue = data.channel.map(x=>x.jumlah);
+
+    if(channelChart){
+
+        channelChart.destroy();
+
+    }
+
+    channelChart = new Chart(
+
+        document.getElementById("channelChart"),
+
+        {
+
+            type:"pie",
+
+            data:{
+
+                labels:channelLabel,
+
+                datasets:[{
+
+                    data:channelValue
+
+                }]
+
+            }
+
+        }
+
+    );
+
+    // ============================
+    // TABLE
+    // ============================
+
+    let html="";
+
+    data.questions.forEach(item=>{
+
+        html += `
+
+        <tr>
+
+            <td>${item.pertanyaan}</td>
+
+            <td>${item.jumlah}</td>
+
+        </tr>
+
+        `;
+
+    });
+
+    document.getElementById("questionTable").innerHTML = html;
+
+}
+
+loadDashboard();
+
+</script>
+
+</body>
+</html>
